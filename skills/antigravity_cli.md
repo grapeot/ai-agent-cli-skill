@@ -59,11 +59,12 @@ On managed environments, prefer downloading pinned release assets with published
 ```bash
 agy --print \
   "Read the complete task from /absolute/path/to/prompt.md and follow it exactly." \
-  --model "gemini-3.8-flash-high" \
+  --model "gemini-4-hydrogen-high" \
   --mode accept-edits \
   --sandbox \
   --dangerously-skip-permissions \
   --print-timeout 10m \
+  --output-format json \
   --log-file "/absolute/path/to/events.log" \
   > "/absolute/path/to/stdout.txt" \
   2> "/absolute/path/to/stderr.txt"
@@ -74,7 +75,7 @@ agy --print \
 | Flag | Description & Operational Boundary |
 |---|---|
 | `--print` / `-p` | Headless execution for a single prompt. |
-| `--model` | Target model id. Always specify explicitly. Skill default: `gemini-3.8-flash-high`. |
+| `--model` | Target model ID. Always specify a model from the current account's `agy models` list. |
 | `--mode` | Operational mode: `accept-edits`, `auto`, or `plan`. |
 | `--sandbox` | Restrict terminal command capabilities. |
 | `--dangerously-skip-permissions` | Auto-approve tool requests. Restrict usage to small trusted scratch directories, only in combination with `--sandbox`, and ensure prompt strictly limits write scope. |
@@ -97,16 +98,14 @@ agy --print \
 ### Available Models
 
 Selected models verified via `agy models`; query the command for the complete current list:
-- `gemini-3.8-flash-high` (skill default), `gemini-3.8-flash-medium`, `gemini-3.8-flash-low`
 - `gemini-4-neon-high`, `gemini-4-neon-xhigh`, `gemini-4-neon-medium`, `gemini-4-neon-low`
 - `gemini-4-hydrogen-high`, `gemini-4-hydrogen-xhigh`, `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-low`
 - `claude-opus-5-5-high`, `claude-opus-5-5-medium`, `claude-opus-5-5-low`
 - `claude-sonnet-5-5-high`, `claude-sonnet-5-5-medium`, `claude-sonnet-5-5-low`
-- `gpt-oss-120b-medium`
 
 Supplying an invalid model name causes immediate non-zero exit and prints the available model list. Do not attempt silent fallbacks.
 
-For a requested Hydrogen High run, pass `--model gemini-4-hydrogen-high` explicitly. Availability is account-dependent: check `agy models`, then record the chosen identifier alongside the command and event log. The generic default remains unchanged.
+For a requested Hydrogen High run, pass `--model gemini-4-hydrogen-high` explicitly. Availability is account-dependent: check `agy models`, then record the chosen identifier alongside the command and event log. Older model IDs may no longer be available to the current account.
 
 ## Known Traps
 
