@@ -2,6 +2,10 @@
 
 ## Changelog
 
+### 2026-12-07
+
+- Rechecked Antigravity CLI 1.5.25 help and live model availability. Added Gemini 4 Hydrogen IDs and verified High in isolated file-output runs. Successful Neon High runs used the same contract. One Neon run hit its four-minute limit and returned a terminal error; a timed-out attempt cannot supply a valid candidate. The focused skill now requires both a clean process exit and JSON `SUCCESS` before validating the output file.
+
 ### 2026-11-18
 
 - Rechecked Antigravity CLI 1.5.12 version, help, and model list. Added the Neon High/XHigh/Medium/Low identifiers to the focused skill's selected-model list. A fresh text-only `gemini-4-neon-high` call with `--mode plan --print-timeout 2m --output-format json` exited 0 and returned `SUCCESS` with the requested Chinese notice. No model-quality comparison or file-tool verification was performed; the generic Flash default is unchanged.
