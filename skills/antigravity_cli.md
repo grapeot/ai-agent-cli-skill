@@ -4,7 +4,7 @@
 
 - **Type**: Tool / Focused Skill
 - **Target**: Headless `agy --print` invocations
-- **Verified Version**: Antigravity CLI **1.5.12** (verified 2026-11-18 against `agy --help`, `agy models`, and a live `gemini-4-neon-high` one-shot run)
+- **Verified Version**: Antigravity CLI **1.5.25** (verified 2026-12-07 against `agy --help`, `agy models`, and isolated Neon High and Hydrogen High file-output runs)
 - **Disambiguation**: `agy-ide` is the IDE launcher; `agy-ide chat` opens the GUI. Automation uses the `agy` binary.
 
 ## Goal & Boundaries
@@ -28,11 +28,13 @@ Execution is complete and successful only when all four conditions are satisfied
 
 1. **Exit Code**: Process terminates with code 0.
 2. **Artifact Materialization**: The designated result file exists at the intended path on disk and is non-empty. A file appearing somewhere else (e.g., a previous task's scratch directory) is a failed run even with exit code 0.
-3. **Hard Checks**: The result file passes all task-specific constraints and validation checks.
+3. **Hard Checks**: The result file passes all task-specific constraints and validation checks. With `--output-format json`, require the terminal `status` to be `SUCCESS` as well.
 4. **Clean Error Stream**: stderr contains no unhandled error. (Startup log messages indicating an initial unauthenticated state followed by `silent auth succeeded` are expected and do not indicate failure if exit code is 0).
 
 > [!IMPORTANT]
 > Stdout serves only as an execution summary note; do not treat stdout content as the primary product.
+
+For a file-output job, start in a fresh scratch directory containing only the prompt and input files that may be sent to the provider. Use a new result path for each attempt. `--sandbox` restricts terminal commands; it does not make private inputs safe to give to a hosted model. Keep the CLI event log and stderr separate from the candidate, and reject candidates from timeouts or terminal errors even if a partial file exists.
 
 ## Available Resources & CLI Reference
 
@@ -57,11 +59,12 @@ On managed environments, prefer downloading pinned release assets with published
 ```bash
 agy --print \
   "Read the complete task from /absolute/path/to/prompt.md and follow it exactly." \
-  --model "gemini-3.8-flash-high" \
+  --model "gemini-4-hydrogen-high" \
   --mode accept-edits \
   --sandbox \
   --dangerously-skip-permissions \
   --print-timeout 10m \
+  --output-format json \
   --log-file "/absolute/path/to/events.log" \
   > "/absolute/path/to/stdout.txt" \
   2> "/absolute/path/to/stderr.txt"
@@ -72,7 +75,7 @@ agy --print \
 | Flag | Description & Operational Boundary |
 |---|---|
 | `--print` / `-p` | Headless execution for a single prompt. |
-| `--model` | Target model id. Always specify explicitly. Skill default: `gemini-3.8-flash-high`. |
+| `--model` | Target model ID. Always specify a model from the current account's `agy models` list. |
 | `--mode` | Operational mode: `accept-edits`, `auto`, or `plan`. |
 | `--sandbox` | Restrict terminal command capabilities. |
 | `--dangerously-skip-permissions` | Auto-approve tool requests. Restrict usage to small trusted scratch directories, only in combination with `--sandbox`, and ensure prompt strictly limits write scope. |
@@ -92,16 +95,17 @@ agy --print \
 > [!NOTE]
 > Headless `--print` runs inherit persistent policies from `settings.json`. Review global and project AGY settings before production execution.
 
-### Available Models (1.5.12)
+### Available Models
 
 Selected models verified via `agy models`; query the command for the complete current list:
-- `gemini-3.8-flash-high` (skill default), `gemini-3.8-flash-medium`, `gemini-3.8-flash-low`
 - `gemini-4-neon-high`, `gemini-4-neon-xhigh`, `gemini-4-neon-medium`, `gemini-4-neon-low`
+- `gemini-4-hydrogen-high`, `gemini-4-hydrogen-xhigh`, `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-low`
 - `claude-opus-5-5-high`, `claude-opus-5-5-medium`, `claude-opus-5-5-low`
 - `claude-sonnet-5-5-high`, `claude-sonnet-5-5-medium`, `claude-sonnet-5-5-low`
-- `gpt-oss-120b-medium`
 
 Supplying an invalid model name causes immediate non-zero exit and prints the available model list. Do not attempt silent fallbacks.
+
+For a requested Hydrogen High run, pass `--model gemini-4-hydrogen-high` explicitly. Availability is account-dependent: check `agy models`, then record the chosen identifier alongside the command and event log. Older model IDs may no longer be available to the current account.
 
 ## Known Traps
 
