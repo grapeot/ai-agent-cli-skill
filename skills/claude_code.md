@@ -84,7 +84,7 @@ Keep driver prompts short. Put detailed tasks, constraints, and schemas into a d
 | `--fork-session` | Fork an existing conversation into a new session UUID upon resuming. |
 | `--session-id` | Explicitly specify a session UUID. |
 | `--no-session-persistence` | Print-mode only. Disables conversation state persistence on disk. |
-| `--safe-mode` | Disables customizations (CLAUDE.md, skills, plugins, hooks, MCP servers, custom agents). Auth, model selection, built-in tools, permissions, and policy settings still apply. |
+| `--safe-mode` | Disables customizations (CLAUDE.md, skills, installed plugins, hooks, MCP servers, custom agents). Auth, model selection, built-in tools, permissions, and policy settings still apply. |
 | `--strict-mcp-config` / `--mcp-config` | Load MCP servers only from the given JSON files or strings; `--strict-mcp-config --mcp-config '{"mcpServers":{}}'` loads none. |
 | `--max-budget-usd` | Print-mode only. Dollar cap on API spend for the call. |
 | `--bare` | Minimal startup mode. Skips keychain/OAuth discovery, automatic `CLAUDE.md` loading, and default peer inbox. Not suitable for native login, normal tools, or Remote Control. |
@@ -134,7 +134,7 @@ claude -p --model <explicit-model-id> \
   "Read /path/to/item_prompt.md and follow it exactly."
 ```
 
-`--safe-mode` disables customizations (CLAUDE.md, skills, plugins, hooks, MCP servers, custom agents, and similar) while auth, model selection, built-in tools, permissions, and admin-managed policy settings still apply. The empty strict MCP config is an explicit second guard so no account MCP servers load. `--tools Read,Write` exposes only those two built-ins. `--tools` and `--mcp-config` are variadic; keep a non-variadic flag between them and the positional prompt, or pass the prompt via stdin.
+`--safe-mode` disables customizations (CLAUDE.md, skills, installed plugins, hooks, MCP servers, custom agents, and similar) while auth, model selection, built-in tools, permissions, and admin-managed policy settings still apply. The empty strict MCP config is an explicit second guard so no account MCP servers load. `--tools Read,Write` exposes only those two built-ins. `--tools` and `--mcp-config` are variadic; keep a non-variadic flag between them and the positional prompt, or pass the prompt via stdin.
 
 - **Per-item acceptance**: Exit code 0 and `is_error` false in the stdout JSON. The `modelUsage` keys must equal exactly the requested model ID; this confirms which model actually ran. Record `total_cost_usd`, `num_turns`, `duration_api_ms`, and `usage`. Read back and validate the result file instead of trusting stdout.
 - **Receipts, no blind retries**: Keep a per-item meta/receipt file. Refuse to overwrite an existing attempt; a retry is a deliberate, recorded decision.
