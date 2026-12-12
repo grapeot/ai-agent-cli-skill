@@ -84,6 +84,9 @@ Keep driver prompts short. Put detailed tasks, constraints, and schemas into a d
 | `--fork-session` | Fork an existing conversation into a new session UUID upon resuming. |
 | `--session-id` | Explicitly specify a session UUID. |
 | `--no-session-persistence` | Print-mode only. Disables conversation state persistence on disk. |
+| `--safe-mode` | Disables customizations (CLAUDE.md, skills, plugins, hooks, MCP servers, custom agents). Auth, model selection, built-in tools, permissions, and policy settings still apply. |
+| `--strict-mcp-config` / `--mcp-config` | Load MCP servers only from the given JSON files or strings; `--strict-mcp-config --mcp-config '{"mcpServers":{}}'` loads none. |
+| `--max-budget-usd` | Print-mode only. Dollar cap on API spend for the call. |
 | `--bare` | Minimal startup mode. Skips keychain/OAuth discovery, automatic `CLAUDE.md` loading, and default peer inbox. Not suitable for native login, normal tools, or Remote Control. |
 | `--setting-sources` | Explicitly load settings from `user,project,local` when a working session needs standard workspace configuration. |
 | `--bg` / `--background` | Dispatch work in the background. Do not combine with `--resume` on an already-running session to append work, as this can spawn an unintended duplicate conversation. |
@@ -131,13 +134,13 @@ claude -p --model <explicit-model-id> \
   "Read /path/to/item_prompt.md and follow it exactly."
 ```
 
-`--safe-mode` drops user customizations, the empty strict MCP config drops account MCP servers, and `--tools Read,Write` exposes only those two built-ins.
+`--safe-mode` disables customizations (CLAUDE.md, skills, plugins, hooks, MCP servers, custom agents, and similar) while auth, model selection, built-in tools, permissions, and admin-managed policy settings still apply. The empty strict MCP config is an explicit second guard so no account MCP servers load. `--tools Read,Write` exposes only those two built-ins. `--tools` and `--mcp-config` are variadic; keep a non-variadic flag between them and the positional prompt, or pass the prompt via stdin.
 
 - **Per-item acceptance**: Exit code 0 and `is_error` false in the stdout JSON. The `modelUsage` keys must equal exactly the requested model ID; this confirms which model actually ran. Record `total_cost_usd`, `num_turns`, `duration_api_ms`, and `usage`. Read back and validate the result file instead of trusting stdout.
 - **Receipts, no blind retries**: Keep a per-item meta/receipt file. Refuse to overwrite an existing attempt; a retry is a deliberate, recorded decision.
 - **Timeouts under concurrency**: Wall time is very noisy. At 6-way concurrency, identical items took about 17 s in one run and about 280 s in another (API time about 15 s vs about 150 s). Use per-item timeouts of at least 10 minutes, and do not compare model speed from a single concurrent run.
 - **Nested launch**: Launching `claude -p` from inside another Claude Code session works on 2.1.299 without scrubbing `CLAUDECODE` or `CLAUDE_CODE_ENTRYPOINT`; a nested call with `CLAUDECODE=1` returned normally on the requested model. Scrubbing is not required, and is harmless if a wrapper already does it.
-- **Edits over rewrites for frozen text**: When the job is correcting a fixed text, ask the model for structured local edits (for example JSON items `{id, old, new, reason}`) that the program locates and applies, rather than a full rewrite. In a paired benchmark on the same inputs this gave clearly better recall at about 40% lower cost; one mid-tier model rose from 8–10 to 12–15 of 22 gold fixes. Validate each edit in the program (exact substring match, target ID in the editable set) and drop only the offending items. A small model emitted edits against a read-only context item; rejecting the whole batch for that discarded otherwise valid work.
+- **Edits over rewrites for frozen text**: When the job is correcting a frozen text, ask the model for structured local edits (for example JSON items `{id, old, new, reason}`) that the program locates and applies, rather than a full rewrite. In a paired benchmark on the same inputs this gave clearly better recall at about 40% lower cost; one mid-tier model rose from 8–10 to 12–15 of 22 gold fixes. Validate each edit in the program (exact substring match, target ID in the editable set) and drop only the offending items. A small model emitted edits against a read-only context item; rejecting the whole batch for that discarded otherwise valid work.
 
 ## Known Traps
 
