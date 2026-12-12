@@ -4,7 +4,7 @@
 
 - **Type**: Tool / Focused Skill
 - **Target**: One-shot `claude` calls, SDK-hosted working sessions, and existing-session control
-- **Verified Version**: CLI help rechecked on **2.1.299** (2026-10-14); live session, Remote Control, and auto mode experiments verified with CLI **2.1.299** and Agent SDK **0.3.299** on macOS. Earlier one-shot baseline: **2.1.220**. Model aliases and untested providers are not newly certified by these experiments.
+- **Verified Version**: CLI help rechecked on **2.1.299** (2026-10-14); batch fan-out recipe verified on **2.1.299** (2026-12-12, 18 one-shot runs on macOS with `claude-haiku-5-5` and `claude-sonnet-5-5`, up to 6 concurrent processes); live session, Remote Control, and auto mode experiments verified with CLI **2.1.299** and Agent SDK **0.3.299** on macOS. Earlier one-shot baseline: **2.1.220**. Model aliases and untested providers are not newly certified by these experiments.
 - **Disambiguation**: `Claude Code` refers specifically to Anthropic's `claude` CLI binary. A model subagent whose backend model happens to be Claude is not Claude Code.
 
 ## Goal & Boundaries
@@ -115,6 +115,30 @@ Allocate sufficient wall-clock time for multi-turn execution. Budget 10 minutes 
 - **Research Workflows**: Provide clear exploration goals, boundaries, and starting points. Ensure `Bash` is included in `--tools`. Avoid pre-filtering and stuffing intermediate findings unless external resources are inaccessible to Claude.
 - **Targeted File Transformations**: When evaluating or editing a predetermined set of files, supply those file paths directly. Exclude `Bash` when file-only editing tools (`Read,Edit,Write`) suffice.
 
+### Batch Fan-Out (Isolated Material Processing)
+
+When a program fans out many independent file-in/file-out jobs, launch one isolated `claude -p` per item. Each item gets its own prompt file that names exactly one input path and one result path:
+
+```bash
+claude -p --model <explicit-model-id> \
+  --safe-mode \
+  --strict-mcp-config --mcp-config '{"mcpServers":{}}' \
+  --tools Read,Write \
+  --permission-mode acceptEdits \
+  --output-format json \
+  --max-budget-usd <cap> \
+  --no-session-persistence \
+  "Read /path/to/item_prompt.md and follow it exactly."
+```
+
+`--safe-mode` drops user customizations, the empty strict MCP config drops account MCP servers, and `--tools Read,Write` exposes only those two built-ins.
+
+- **Per-item acceptance**: Exit code 0 and `is_error` false in the stdout JSON. The `modelUsage` keys must equal exactly the requested model ID; this confirms which model actually ran. Record `total_cost_usd`, `num_turns`, `duration_api_ms`, and `usage`. Read back and validate the result file instead of trusting stdout.
+- **Receipts, no blind retries**: Keep a per-item meta/receipt file. Refuse to overwrite an existing attempt; a retry is a deliberate, recorded decision.
+- **Timeouts under concurrency**: Wall time is very noisy. At 6-way concurrency, identical items took about 17 s in one run and about 280 s in another (API time about 15 s vs about 150 s). Use per-item timeouts of at least 10 minutes, and do not compare model speed from a single concurrent run.
+- **Nested launch**: Launching `claude -p` from inside another Claude Code session works on 2.1.299 without scrubbing `CLAUDECODE` or `CLAUDE_CODE_ENTRYPOINT`; a nested call with `CLAUDECODE=1` returned normally on the requested model. Scrubbing is not required, and is harmless if a wrapper already does it.
+- **Edits over rewrites for frozen text**: When the job is correcting a fixed text, ask the model for structured local edits (for example JSON items `{id, old, new, reason}`) that the program locates and applies, rather than a full rewrite. In a paired benchmark on the same inputs this gave clearly better recall at about 40% lower cost; one mid-tier model rose from 8–10 to 12–15 of 22 gold fixes. Validate each edit in the program (exact substring match, target ID in the editable set) and drop only the offending items. A small model emitted edits against a read-only context item; rejecting the whole batch for that discarded otherwise valid work.
+
 ## Known Traps
 
 | Trigger | Failure Mode | Remedy |
@@ -126,6 +150,9 @@ Allocate sufficient wall-clock time for multi-turn execution. Budget 10 minutes 
 | Relying solely on stdout for file-producing tasks | Output truncation or unwritten edits | Verify the requested result file on disk; for live sessions, correlate event UUIDs and outcomes |
 | Using `--bg --resume` to append to an active session | A separate duplicate session copy can be created | Use the running process's peer inbox or controller; reserve `--resume` for stopped sessions |
 | Configuring normal work like a no-tools fixture | Agent cannot read system time or inspect files | Load standard presets, settings, and tools; verify effective auto mode and actual tool results |
+| Comparing model speed from one concurrent batch run | Identical items differ by an order of magnitude in wall time (about 17 s vs 280 s at 6-way concurrency) | Set per-item timeouts of at least 10 minutes; compare speed only across repeated runs |
+| Trusting the `--model` argument as proof of the model used | A model mismatch cannot be detected from the command line alone | Check that the `modelUsage` keys in the JSON output equal exactly the requested model ID |
+| Rejecting a whole batch of structured edits for one bad item | Otherwise valid edits are discarded | Validate per item (exact substring match, editable target ID) and drop only offending items |
 
 ## Official References
 
