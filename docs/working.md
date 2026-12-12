@@ -2,6 +2,10 @@
 
 ## Changelog
 
+### 2026-12-12
+
+- Added a "Batch Fan-Out (Isolated Material Processing)" subsection and three Known Traps rows to `skills/claude_code.md`: an isolated per-item `claude -p` recipe (`--safe-mode`, empty `--strict-mcp-config`, `--tools Read,Write`, `--max-budget-usd`, `--no-session-persistence`), per-item acceptance via exit code, `is_error`, exact `modelUsage` keys and result-file read-back, receipt files without blind retries, concurrency timeout guidance, nested-launch behavior, and a structured-edits design note. Verified on CLI 2.1.299 (macOS) across 18 one-shot runs with `claude-haiku-5-5` and `claude-sonnet-5-5`, up to 6 concurrent processes; all flags rechecked against `claude --help`.
+
 ### 2026-12-07
 
 - Rechecked Antigravity CLI 1.5.25 help and live model availability. Added Gemini 4 Hydrogen IDs and verified High in isolated file-output runs. Successful Neon High runs used the same contract. One Neon run hit its four-minute limit and returned a terminal error; a timed-out attempt cannot supply a valid candidate. The file-output example requests JSON mode and checks for both a clean process exit and `SUCCESS` before accepting the artifact. Removed stale model examples; callers select from the current account's model list.
@@ -89,6 +93,7 @@
 
 ## Lessons Learned
 
+- Concurrent `claude -p` wall time is not a model-speed measurement. At 6-way concurrency, identical items took about 17 s in one run and about 280 s in another (API time about 15 s vs about 150 s). Use per-item timeouts of at least 10 minutes.
 - Grok can exit 0 with a structured error, or cancel after generating a clip but before a permission-gated copy. Recover only the output correlated to that exact run, and distinguish failed invocation status from independently accepted recovered media. A model menu alone does not establish login or video entitlement.
 - Equal pinned start/end images are a generation constraint, not a measured seamless-loop guarantee. Generated MP4s have included audio and an attached cover; select the inspected main stream and verify the delivered file rather than assuming a stream copy removed every unwanted stream.
 - Archiving `stream-json` does not supervise a turn. In a verified anonymized case, an 18-minute outer deadline expired with 126 completed tool calls recorded, and a 10-minute follow-up made 39 calls including 8 checks of the same old UI dependency. Its child process outlived the original CLI deadline. Existing capture was adequate; progress evaluation and stop/recovery decisions failed. Promote bounded supervision to the pre-dispatch contract rather than repeat the same broad retry or trust a stale `in_progress` manifest.
